@@ -1,0 +1,25 @@
+# 層2：業界ニュースを拾う検索ワード。グループごとに1回検索します。
+# 足したいワードがあれば、該当グループに書き足すだけでOK。
+
+groups:
+  需給の逼迫:
+    lang: ja
+    words: [供給不足, 品薄, 需給逼迫, 受注停止, 納期長期化, 争奪戦]
+  価格:
+    lang: ja
+    words: [値上げ, 価格改定, 価格上昇, スポット価格, 契約価格, 最高値]
+  数量:
+    lang: ja
+    words: [受注残, 過去最高, フル稼働, 引き合い増, 増産, 設備増強]
+  供給の制約:
+    lang: ja
+    words: [生産停止, 減産, 鉱山事故, 輸出規制, 撤退]
+  更新需要:
+    lang: ja
+    words: [買い替え, 更新需要, リプレース, 老朽化, 環境規制, 新基準]
+  英語_需給:
+    lang: en
+    words: [shortage, "price hike", "sold out", allocation, "lead time", "capacity constraint"]
+  英語_更新需要:
+    lang: en
+    words: [replacement, "aging fleet", regulation, "supply disruption"]

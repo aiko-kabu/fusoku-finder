@@ -1,0 +1,49 @@
+# 業界ニュース（層2）を探すときに、業種ごとに足す製品・素材のワード。
+# 東証33業種名をキーにしています。足りない業種は書き足してください。
+# 載っていない業種は、ワードだけで検索します。
+
+電気機器:
+  ja: [半導体, メモリ, NAND, DRAM, 電子部品, コンデンサ]
+  en: [semiconductor, memory, NAND, DRAM, "electronic components"]
+非鉄金属:
+  ja: [銅, ニッケル, 金価格, アルミ, 電線, 光ファイバー, 銅箔]
+  en: [copper, nickel, gold, aluminum, "optical fiber", "copper foil"]
+輸送用機器:
+  ja: [造船, 船舶, 新造船, 船価, 自動車, 航空機]
+  en: [shipbuilding, newbuilding, "ship prices", automotive, aircraft]
+機械:
+  ja: [工作機械, 産業機械, 建機, 舶用エンジン, ガスタービン]
+  en: ["machine tools", "industrial machinery", "marine engine", "gas turbine"]
+化学:
+  ja: [化学品, 樹脂, フォトレジスト, 半導体材料, 電池材料]
+  en: [chemicals, resin, photoresist, "semiconductor materials"]
+鉄鋼:
+  ja: [鉄鋼, 鋼材, 鋼板, 特殊鋼]
+  en: [steel, "steel prices"]
+海運業:
+  ja: [海運, 運賃, コンテナ船, ばら積み船, タンカー]
+  en: [shipping, "freight rates", container, "dry bulk", tanker]
+鉱業:
+  ja: [原油, 天然ガス, LNG, 資源]
+  en: [oil, "natural gas", LNG]
+石油・石炭製品:
+  ja: [原油, ガソリン, 精製マージン]
+  en: [oil, refining]
+ガラス・土石製品:
+  ja: [ガラス, セメント, セラミック, 石英]
+  en: [glass, cement, ceramics, quartz]
+金属製品:
+  ja: [金属加工, 電線, ばね]
+  en: [metal products, wire]
+精密機器:
+  ja: [光学部品, 計測器, 医療機器]
+  en: [optics, instruments]
+情報・通信業:
+  ja: [データセンター, 通信, クラウド]
+  en: ["data center", telecom, cloud]
+建設業:
+  ja: [建設, 人手不足, 受注]
+  en: [construction]
+電気・ガス業:
+  ja: [電力, 電力需要, ガス]
+  en: [power demand, electricity]

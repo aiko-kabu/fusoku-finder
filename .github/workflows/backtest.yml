@@ -1,0 +1,71 @@
+name: バックテスト
+
+on:
+  workflow_dispatch:
+    inputs:
+      mode:
+        description: "probe=データ確認（無料） / dry-run=件数と費用の見積もり（無料） / run=AIで判定（有料）"
+        type: choice
+        options: [probe, dry-run, run]
+        default: dry-run
+      sample:
+        description: "ランダム抽出の件数（空欄なら設定ファイルの値）"
+        required: false
+        default: ""
+      positives_only:
+        description: "正解例だけ判定する"
+        type: boolean
+        default: false
+      model:
+        description: "モデル名（空欄なら設定ファイルの値）"
+        required: false
+        default: ""
+
+permissions:
+  contents: write
+
+concurrency:
+  group: backtest
+  cancel-in-progress: false
+
+jobs:
+  backtest:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+          cache: pip
+
+      - name: データのキャッシュ
+        uses: actions/cache@v4
+        with:
+          path: data/cache
+          key: jq-cache-${{ github.run_id }}
+          restore-keys: jq-cache-
+
+      - run: pip install -r requirements.txt
+
+      - name: 実行
+        env:
+          JQUANTS_API_KEY: ${{ secrets.JQUANTS_API_KEY }}
+          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+        run: |
+          ARGS="${{ inputs.mode }}"
+          if [ -n "${{ inputs.sample }}" ]; then ARGS="$ARGS --sample ${{ inputs.sample }}"; fi
+          if [ "${{ inputs.positives_only }}" = "true" ]; then ARGS="$ARGS --positives-only"; fi
+          if [ -n "${{ inputs.model }}" ]; then ARGS="$ARGS --model ${{ inputs.model }}"; fi
+          python -m fusoku.backtest $ARGS
+
+      - name: 結果をリポジトリに保存
+        if: always()
+        run: |
+          git config user.name "github-actions"
+          git config user.email "github-actions@users.noreply.github.com"
+          git add results
+          git commit -m "バックテスト結果 ${{ inputs.mode }}" || echo "変更なし"
+          git pull --rebase || true
+          git push
