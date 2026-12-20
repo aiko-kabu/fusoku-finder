@@ -1,25 +1,30 @@
-# 層2：業界ニュースを拾う検索ワード。グループごとに1回検索します。
-# 足したいワードがあれば、該当グループに書き足すだけでOK。
+# 層2：業界ニュースを拾う検索ワード。
+# 特定のテーマ（防衛、半導体、造船など）の言葉は入れず、
+# 「数量×単価が伸びる仕組み」を表す、どの業界にも当てはまる言葉だけにする。
+# 実際の検索では、これらのワードに対象企業の業種名を組み合わせる。
 
 groups:
   需給の逼迫:
     lang: ja
-    words: [供給不足, 品薄, 需給逼迫, 受注停止, 納期長期化, 争奪戦]
+    words: [供給不足, 品薄, 需給逼迫, 受注停止, 納期長期化, 不足]
   価格:
     lang: ja
-    words: [値上げ, 価格改定, 価格上昇, スポット価格, 契約価格, 最高値]
+    words: [値上げ, 価格改定, 価格上昇, 最高値, 単価上昇]
   数量:
     lang: ja
-    words: [受注残, 過去最高, フル稼働, 引き合い増, 増産, 設備増強]
+    words: [受注残, 過去最高, フル稼働, 引き合い, 増産, 設備増強]
   供給の制約:
     lang: ja
-    words: [生産停止, 減産, 鉱山事故, 輸出規制, 撤退]
+    words: [生産停止, 減産, 事故, 輸出規制, 撤退]
   更新需要:
     lang: ja
-    words: [買い替え, 更新需要, リプレース, 老朽化, 環境規制, 新基準]
+    words: [買い替え, 更新需要, リプレース, 老朽化, 耐用年数]
+  政策・制度:
+    lang: ja
+    words: [予算, 政策, 補助金, 規制強化, 義務化, 法改正, 国策]
   英語_需給:
     lang: en
-    words: [shortage, "price hike", "sold out", allocation, "lead time", "capacity constraint"]
-  英語_更新需要:
+    words: [shortage, "price hike", "sold out", "lead time", "capacity constraint"]
+  英語_政策・更新:
     lang: en
-    words: [replacement, "aging fleet", regulation, "supply disruption"]
+    words: [replacement, regulation, mandate, budget, "supply disruption"]

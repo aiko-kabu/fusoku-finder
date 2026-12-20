@@ -54,7 +54,6 @@ def main(argv=None):
     if args.model:
         cfg["ai"]["model"] = args.model
     kw = config.keywords()
-    sector_terms = config.load_yaml("sector_terms.yaml")
     positives = config.testset().get("positives", [])
 
     # ---- 対象の急騰日を集める ----
@@ -93,14 +92,16 @@ def main(argv=None):
         search_names = [n for n in [e.get("co_name", ""), *(e.get("aliases") or [])[:2]] if n]
         search_names = [materials.name_variants(n, "", [])[-1] for n in search_names]
         cn = news.company_news(list(dict.fromkeys(search_names)), d, ncfg["company_days_before"], ncfg["max_company_items"])
-        inds = news.industry_news(kw, sector_terms.get(e.get("sector", "")), d, ncfg["industry_days_before"],
+        inds = news.industry_news(kw, e.get("sector", ""), d, ncfg["industry_days_before"],
                                   ncfg["max_industry_items"])
+        e["sector_move"] = events.sector_move(jq, d, e.get("sector", ""), master_cache.get(d.isoformat()), e["code5"])
         fields = {
             "sector": e.get("sector") or "不明",
             "event_date": e["date"],
             "ret": f"{e['ret']:+.1%}",
             "turnover": f"{e['turnover'] / 1e8:.1f}億円",
             "turnover_ratio": f"{e['va_ratio']:.1f}" if e.get("va_ratio") else "不明",
+            "sector_move": e["sector_move"],
             "financials": materials.financials_text(jq, e["code5"], d),
             "pdf_text": materials.pdf_text(e["code"], d, ncfg["pdf_max_chars"]),
             "company_news": news.format_items(cn, "N"),

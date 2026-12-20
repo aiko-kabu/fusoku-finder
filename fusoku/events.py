@@ -102,6 +102,57 @@ def topix_series(jq: JQuants, start: date, end: date) -> pd.Series:
     return pd.to_numeric(df.set_index("Date")["C"], errors="coerce")
 
 
+# ---------------- 同じ業種の動き ----------------
+
+def _prev_trading_days(jq: JQuants, d: date, n: int) -> list[pd.DataFrame]:
+    """d より前の取引日の日足を新しい順に n 日分。"""
+    out, cur, tries = [], d, 0
+    while len(out) < n and tries < n + 10:
+        cur -= timedelta(days=1)
+        tries += 1
+        if cur.weekday() >= 5:
+            continue
+        df = jq.bars_by_date(cur)
+        if len(df):
+            out.append(df)
+    return out
+
+
+def sector_move(jq: JQuants, d: date, sector: str, master: pd.DataFrame, own_code5: str,
+                day_th: float = 0.05, week_th: float = 0.10) -> str:
+    """同じ業種で、当日・直近5日にどれだけの銘柄が上がったか。"""
+    if not sector or master is None or master.empty or "S33Nm" not in master.columns:
+        return "不明"
+    peers = master[(master["S33Nm"] == sector) & (master["Code"] != own_code5)]
+    if "MktNm" in master.columns:
+        peers = peers[peers["MktNm"].isin(MARKETS)]
+    if peers.empty:
+        return "不明"
+    today = jq.bars_by_date(d)
+    prev = _prev_trading_days(jq, d, 5)
+    if today.empty or len(prev) < 1:
+        return "不明"
+
+    def closes(df):
+        return pd.to_numeric(df.set_index("Code")["AdjC"], errors="coerce")
+
+    c0 = closes(today)
+    c1 = closes(prev[0])
+    c5 = closes(prev[-1])
+    codes = [c for c in peers["Code"] if c in c0.index]
+    names = peers.set_index("Code")["CoName"] if "CoName" in peers.columns else pd.Series(dtype=str)
+    day = {c: c0[c] / c1[c] - 1 for c in codes if c in c1.index and c1[c]}
+    week = {c: c0[c] / c5[c] - 1 for c in codes if c in c5.index and c5[c]}
+    up_day = sorted([c for c, r in day.items() if r >= day_th], key=lambda c: -day[c])
+    up_week = [c for c, r in week.items() if r >= week_th]
+    ex = "、".join(f"{names.get(c, c)} {day[c]:+.0%}" for c in up_day[:5])
+    s = f"{sector}（比較対象 {len(codes)} 社）のうち、当日 +{day_th:.0%} 以上が {len(up_day)} 社"
+    if ex:
+        s += f"（{ex}）"
+    s += f"、直近5営業日で +{week_th:.0%} 以上が {len(up_week)} 社"
+    return s
+
+
 # ---------------- 正解例 ----------------
 
 def positive_events(jq: JQuants, cfg: dict, positives: list[dict], topix: pd.Series, log=print) -> list[dict]:

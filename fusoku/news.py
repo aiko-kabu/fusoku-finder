@@ -113,17 +113,29 @@ def company_news(names: list[str], d: date, days_before: int, limit: int) -> lis
     return _dedupe(items)[:limit]
 
 
-def industry_news(kw_cfg: dict, sector_terms: dict | None, d: date, days_before: int, limit: int) -> list[dict]:
-    """不足のサインのワード × 業種のワードで業界ニュースを探す。"""
+def sector_words(sector: str) -> list[str]:
+    """東証の業種名から検索用の言葉を作る（例：海運業→海運、非鉄金属→非鉄）。"""
+    if not sector:
+        return []
+    out = [sector]
+    short = re.sub(r"(業|製品)$", "", sector)
+    if short != sector and len(short) >= 2:
+        out.append(short)
+    return out
+
+
+def industry_news(kw_cfg: dict, sector: str, d: date, days_before: int, limit: int) -> list[dict]:
+    """仕組みの言葉 × 対象企業の業種名で業界ニュースを探す（英語は仕組みの言葉だけ）。"""
     start = d - timedelta(days=days_before)
     ja_words, en_words = [], []
     for g in kw_cfg.get("groups", {}).values():
         (en_words if g.get("lang") == "en" else ja_words).extend(g.get("words", []))
+    terms = sector_words(sector)
     queries = []
     for chunk in _chunks(ja_words, 9):
-        queries.append(("ja", chunk, (sector_terms or {}).get("ja", [])))
+        queries.append(("ja", chunk, terms))
     for chunk in _chunks(en_words, 8):
-        queries.append(("en", chunk, (sector_terms or {}).get("en", [])))
+        queries.append(("en", chunk, []))
     per_q = max(4, limit // max(1, len(queries)))
     items = []
     for lang, words, terms in queries:

@@ -4,7 +4,7 @@ from __future__ import annotations
 import html
 from collections import Counter
 
-FUSOKU = "不足型"
+ENGINE = {"不足型", "政策・制度型"}  # 数量×単価の二重エンジン
 
 
 def summarize(rows: list[dict]) -> dict:
@@ -12,7 +12,7 @@ def summarize(rows: list[dict]) -> dict:
     rnd = [r for r in rows if r["kind"] == "ランダム"]
     s = {
         "positives": len(pos),
-        "positives_hit": sum(1 for r in pos if r.get("type") == FUSOKU),
+        "positives_hit": sum(1 for r in pos if r.get("type") in ENGINE),
         "random": len(rnd),
         "random_types": dict(Counter(r.get("type", "") for r in rnd)),
         "by_outcome": {},
@@ -22,9 +22,9 @@ def summarize(rows: list[dict]) -> dict:
         if grp:
             s["by_outcome"][oc] = {
                 "n": len(grp),
-                "fusoku": sum(1 for r in grp if r.get("type") == FUSOKU),
+                "fusoku": sum(1 for r in grp if r.get("type") in ENGINE),
             }
-    fus = [r for r in rnd if r.get("type") == FUSOKU and r.get("outcome") in ("当たり", "中間", "ハズレ")]
+    fus = [r for r in rnd if r.get("type") in ENGINE and r.get("outcome") in ("当たり", "中間", "ハズレ")]
     s["fusoku_judged"] = len(fus)
     s["fusoku_win"] = sum(1 for r in fus if r["outcome"] == "当たり")
     s["fusoku_lose"] = sum(1 for r in fus if r["outcome"] == "ハズレ")
@@ -48,12 +48,12 @@ def to_markdown(rows: list[dict], s: dict, meta: dict) -> str:
     L.append("")
     L.append("## まとめ")
     L.append("")
-    L.append(f"- 正解例を不足型と判定：**{s['positives_hit']} / {s['positives']}**")
+    L.append(f"- 正解例を二重エンジン（不足型・政策・制度型）と判定：**{s['positives_hit']} / {s['positives']}**")
     if s["fusoku_judged"]:
-        L.append(f"- ランダム抽出で不足型と判定したもののうち、3ヶ月後に当たり：**{s['fusoku_win']} / {s['fusoku_judged']}（{pct(s['fusoku_win'], s['fusoku_judged'])}）**、ハズレ：{s['fusoku_lose']}")
+        L.append(f"- ランダム抽出で二重エンジンと判定したもののうち、3ヶ月後に当たり：**{s['fusoku_win']} / {s['fusoku_judged']}（{pct(s['fusoku_win'], s['fusoku_judged'])}）**、ハズレ：{s['fusoku_lose']}")
     L.append(f"- 参考：ランダム抽出全体の当たり率 {s['base_win']} / {s['base_n']}（{pct(s['base_win'], s['base_n'])}）")
     L.append("")
-    L.append("| 3ヶ月後 | 件数 | うち不足型判定 |")
+    L.append("| 3ヶ月後 | 件数 | うち二重エンジン判定 |")
     L.append("| --- | --- | --- |")
     for oc, v in s["by_outcome"].items():
         L.append(f"| {oc} | {v['n']} | {v['fusoku']} |")
@@ -97,7 +97,7 @@ def to_html(md_rows: list[dict], s: dict, meta: dict) -> str:
 <style>body{{font-family:sans-serif;margin:16px}}table{{border-collapse:collapse;font-size:13px}}
 td,th{{border:1px solid #ccc;padding:4px 6px;vertical-align:top}}th{{background:#f3f3f3}}</style>
 <h1>テスト結果 {meta['run_id']}</h1>
-<p>正解例を不足型と判定：<b>{s['positives_hit']} / {s['positives']}</b>
-ランダムで不足型と判定→当たり：<b>{s['fusoku_win']} / {s['fusoku_judged']}</b>
+<p>正解例を二重エンジン（不足型・政策・制度型）と判定：<b>{s['positives_hit']} / {s['positives']}</b>
+ランダムで二重エンジン判定→当たり：<b>{s['fusoku_win']} / {s['fusoku_judged']}</b>
 全体の当たり率：{s['base_win']} / {s['base_n']}　AI費用：約{meta['cost_jpy']:.0f}円</p>
 <table><tr>{head}</tr>{''.join(trs)}</table></html>"""
