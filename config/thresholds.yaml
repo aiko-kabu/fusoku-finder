@@ -1,0 +1,36 @@
+# 閾値・期間・モデルの設定。ここを書き換えるだけで調整できます。
+
+# --- 急騰の条件 ---
+surge:
+  min_return: 0.05          # 前日比 +5% 以上
+  min_turnover_yen: 300000000   # 当日の売買代金 3億円以上
+  turnover_ratio: 3.0       # 当日の売買代金が20日平均の3倍以上
+  min_market_cap_yen: 10000000000  # 時価総額 100億円以上
+  turnover_avg_days: 20
+
+# --- バックテストの期間（ランダム抽出するハズレ・当たり候補）---
+backtest:
+  random_from: "2024-01-01"
+  random_to: "2025-09-30"     # 3ヶ月後の結果が分かる日まで
+  random_sample: 40           # ランダムに抜き出す急騰日の数
+  seed: 42
+  outcome_days: 63            # 約3ヶ月（営業日）
+  win_threshold: 0.30         # TOPIX比 +30% 以上 → 当たり
+  lose_threshold: 0.0         # TOPIX比で急騰日の終値を下回る → ハズレ
+
+# --- ニュース収集 ---
+news:
+  company_days_before: 7      # 社名ニュースは急騰日の何日前から
+  industry_days_before: 7     # 業界ニュースは何日前から
+  max_company_items: 15
+  max_industry_items: 30
+  pdf_max_chars: 8000         # 決算短信PDFから渡す最大文字数
+
+# --- AI ---
+ai:
+  model: "claude-sonnet-5-5"
+  max_tokens: 1500
+  # 費用の目安計算用（ドル / 100万トークン）。料金が変わったらここを直す
+  price_input_per_mtok: 3.0
+  price_output_per_mtok: 15.0
+  usd_jpy: 155

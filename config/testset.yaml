@@ -1,0 +1,55 @@
+# 正解例（不足型 または 政策・制度型 と判定されてほしい急騰）
+# date を書けばその日、window を書けばその期間で一番上がった日を自動で選びます。
+# aliases は社名を伏せるときに一緒に伏せる呼び名です。
+
+positives:
+  - name: 名村造船所
+    code: "7014"
+    window: ["2023-11-01", "2023-11-30"]
+    aliases: [名村造船所, 名村造船, 名村造, 名村, Namura]
+    memo: 老朽船の更新需要と環境規制で建造枠が不足（2Q決算・上方修正）
+  - name: 名村造船所
+    code: "7014"
+    window: ["2024-08-01", "2024-08-31"]
+    aliases: [名村造船所, 名村造船, 名村造, 名村, Namura]
+    memo: 同上（1Q決算）
+  - name: キオクシアHD
+    code: "285A"
+    date: "2025-10-24"
+    aliases: [キオクシアホールディングス, キオクシアHD, キオクシア, Kioxia, KIOXIA]
+    memo: 韓国メーカーのメモリ値上げ報道。社名が出ないニュースが起点
+  - name: 住友金属鉱山
+    code: "5713"
+    date: "2025-06-27"
+    aliases: [住友金属鉱山, 住友鉱山, 住友鉱, 住友金属, Sumitomo Metal Mining]
+    memo: 理由未確認
+  - name: 住友金属鉱山
+    code: "5713"
+    date: "2025-08-18"
+    aliases: [住友金属鉱山, 住友鉱山, 住友鉱, 住友金属, Sumitomo Metal Mining]
+    memo: 理由未確認
+  - name: 住友金属鉱山
+    code: "5713"
+    date: "2025-09-25"
+    aliases: [住友金属鉱山, 住友鉱山, 住友鉱, 住友金属, Sumitomo Metal Mining]
+    memo: インドネシアの銅鉱山事故で銅の供給不安
+  - name: 古河電気工業
+    code: "5801"
+    window: ["2024-11-01", "2024-11-30"]
+    aliases: [古河電気工業, 古河電工, 古河電, 古河, Furukawa Electric, Furukawa]
+    memo: AIデータセンター向け光ファイバー需要の急増（2Q決算・上方修正）
+  - name: 三井金属
+    code: "5706"
+    window: ["2025-08-01", "2025-08-31"]
+    aliases: [三井金属鉱業, 三井金属, 三井金, Mitsui Kinzoku, Mitsui Mining]
+    memo: AI向け銅箔の想定以上の需要で増産発表
+  - name: 大盛工業
+    code: "1844"
+    window: ["2025-01-28", "2025-02-28"]
+    aliases: [大盛工業, 大盛工, 大盛, Ohmori]
+    memo: 八潮の道路陥没から下水道の更新需要。初日は材料一発と判定されうる
+  - name: NJS
+    code: "2325"
+    window: ["2025-01-28", "2025-02-28"]
+    aliases: [NJS, エヌ・ジェイ・エス, 日本上下水道設計]
+    memo: 同上（上下水道のコンサル）
