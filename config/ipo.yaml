@@ -1,0 +1,34 @@
+# IPOツールの設定。ここを書き換えるだけで調整できます。
+
+list:
+  years_back: 2              # 一覧に載せる年数（今年を含む。JPXの公開は過去5年ぶんまで）
+
+enrich:                      # AIで資料を読む範囲（費用がかかるのはここだけ）
+  days_back: 365             # 上場から何日以内の銘柄を読むか
+  max_per_run: 25            # 1回の実行で読む最大社数
+  model: "claude-haiku-5-5"
+  max_tokens: 8000
+  max_attempts: 3            # 読み取りに失敗した銘柄を試す回数
+
+signals:
+  track_days: 365            # 上場から何日、株価を追うか
+  drawdown:                  # 高値からの下落
+    levels: [0.40, 0.50, 0.60]
+    min_sessions: 5          # 上場から最低何営業日
+    max_days: 180            # 上場から最大何日
+    near: 0.05               # 次の水準まであと何%で「接近」とするか
+    exclude_markets: ["プライム"]
+  progress:                  # 3Q進捗率
+    min_progress: 0.80
+    days_after_fy_end: 15    # 期末の何日後から（本決算は期末の約45日後なので、約1か月前にあたる）
+    est_disclosure_days: 45
+  lockup_notice_days: 7      # ロックアップ解除の何日前に知らせるか
+  yearend:                   # 年末年始の持ち越し候補の表示
+    listed_months: [11, 12]
+
+backtest:
+  from: "2022-01-01"
+  first_level_max_days: 180
+  take_profit: [0.20, 0.30]  # 平均取得単価からの利確
+  stop_loss: [null, 0.10, 0.20]  # 1銘柄の予定投資額に対する損失で判定
+  hold_sessions: 60

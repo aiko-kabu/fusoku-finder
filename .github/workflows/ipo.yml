@@ -1,0 +1,70 @@
+name: IPO
+
+on:
+  schedule:
+    - cron: "47 12 * * 1-5"   # 平日 21:47（日本時間）
+  workflow_dispatch:
+    inputs:
+      mode:
+        description: "update=一覧とアラートの更新 / backtest=過去のIPOで検証（無料）"
+        type: choice
+        options: [update, backtest]
+        default: update
+
+permissions:
+  contents: write
+  issues: write
+  pages: write
+  id-token: write
+
+concurrency:
+  group: ipo
+  cancel-in-progress: false
+
+jobs:
+  run:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+          cache: pip
+      - name: データのキャッシュ
+        if: inputs.mode == 'backtest'
+        uses: actions/cache@v4
+        with:
+          path: data/cache
+          key: ipo-cache-${{ github.run_id }}
+          restore-keys: ipo-cache-
+      - run: pip install -r requirements.txt
+      - name: 実行
+        env:
+          MODE: ${{ inputs.mode || 'update' }}
+          JQUANTS_API_KEY: ${{ secrets.JQUANTS_API_KEY }}
+          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+          EDINET_API_KEY: ${{ secrets.EDINET_API_KEY }}
+          IPO_PASS: ${{ secrets.IPO_PASS }}
+          GITHUB_TOKEN: ${{ github.token }}
+        run: python -m "ipo.$MODE"
+      - name: 保存
+        run: |
+          git config user.name "github-actions"
+          git config user.email "github-actions@users.noreply.github.com"
+          git add docs
+          git commit -m "IPO更新 ${{ inputs.mode || 'update' }}" || exit 0
+          git pull --rebase
+          git push
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: docs
+  deploy:
+    needs: run
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.d.outputs.page_url }}
+    steps:
+      - id: d
+        uses: actions/deploy-pages@v4

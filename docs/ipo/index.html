@@ -1,0 +1,133 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex">
+<title>IPO帳</title>
+<style>
+:root{--bg:#f6f7f9;--card:#fff;--ink:#17202b;--sub:#5d6978;--line:#dfe4ea;--acc:#1f5fbf;--accbg:#e8f0fc;--warn:#a34a00;--warnbg:#fdf0e2;--new:#1f5fbf;--sell:#e0903a;--oa:#b9c2cd;color-scheme:light}
+@media(prefers-color-scheme:dark){:root{--bg:#11161c;--card:#1a212a;--ink:#e8edf3;--sub:#9aa7b6;--line:#2d3743;--acc:#86b4ff;--accbg:#1c2f4d;--warn:#ffb877;--warnbg:#3b2814;--new:#6fa3f5;--sell:#e0903a;--oa:#566270;color-scheme:dark}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.6 system-ui,-apple-system,"Hiragino Sans","Yu Gothic UI","Noto Sans JP",sans-serif;font-variant-numeric:tabular-nums}
+main{max-width:1240px;margin:0 auto;padding:20px 16px 60px}
+header{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 14px;margin-bottom:14px}
+h1{font-size:22px;margin:0}h2{font-size:16px;margin:0 0 8px}
+.sub,.mut{color:var(--sub);font-size:13px}
+nav{margin-left:auto;display:flex;gap:4px}
+button,select,input{font:inherit;color:inherit;background:var(--card);border:1px solid var(--line);border-radius:8px;padding:6px 12px;min-height:38px}
+button{cursor:pointer}button[aria-pressed=true]{background:var(--acc);border-color:var(--acc);color:var(--bg)}
+:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+.panel{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px 16px;margin-bottom:14px}
+.alerts ul{list-style:none;margin:0;padding:0}
+.alerts li{display:grid;grid-template-columns:52px minmax(110px,220px) 1fr auto;gap:10px;padding:7px 0;border-top:1px solid var(--line);align-items:baseline}
+.alerts li:first-child{border:0}
+.alerts a{color:inherit;font-weight:600}
+.tag{display:inline-block;font-size:12px;line-height:1.5;padding:1px 8px;border-radius:99px;background:var(--accbg);color:var(--acc);white-space:nowrap}
+.tag.w{background:var(--warnbg);color:var(--warn)}
+form.unlock{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.tools{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:12px}.tools input{flex:1 1 180px;min-width:0}
+.list{background:var(--card);border:1px solid var(--line);border-radius:12px;overflow:hidden}
+.row{display:grid;grid-template-columns:86px minmax(170px,1.2fr) minmax(200px,1.7fr) 92px 150px 88px 82px 112px 74px;gap:12px;padding:11px 16px;border-top:1px solid var(--line);align-items:center}
+.head{border:0;font-size:12px;color:var(--sub);padding-block:8px}
+details>summary{list-style:none;cursor:pointer}details>summary::-webkit-details-marker{display:none}
+details>summary:hover,details[open]>summary{background:var(--accbg)}
+.nm b{display:block;line-height:1.4}.r{text-align:right}
+.bar{display:flex;height:8px;border-radius:4px;overflow:hidden;background:var(--line);gap:1px}.bar i{display:block}
+.n{background:var(--new)}.s{background:var(--sell)}.o{background:var(--oa)}
+.lab{display:none}
+.more{padding:6px 16px 20px;display:grid;grid-template-columns:repeat(auto-fit,minmax(290px,1fr));gap:18px 28px;background:var(--accbg)}
+.more h3{font-size:13px;color:var(--sub);margin:10px 0 4px;font-weight:600}.more p{margin:0 0 6px}
+.more table,.bt table{border-collapse:collapse;width:100%;font-size:14px}
+.more td{padding:3px 0;border-bottom:1px solid var(--line);vertical-align:top}.more td:last-child,.bt td:not(:first-child),.bt th:not(:first-child){text-align:right;white-space:nowrap}
+.bt .sc{overflow-x:auto}.bt td,.bt th{padding:6px 10px;border-bottom:1px solid var(--line);font-weight:400;white-space:nowrap}.bt th:first-child{text-align:left}.bt th{font-size:12px;color:var(--sub)}
+.more a{color:var(--acc)}
+.key span{margin-right:12px;font-size:12px;color:var(--sub)}.key i{display:inline-block;width:9px;height:9px;border-radius:2px;margin-right:4px}
+@media(max-width:1000px){
+ .head{display:none}
+ .row{grid-template-columns:1fr 1fr 1fr;gap:6px 12px;padding:13px 14px}
+ .dt,.nm,.wh,.of{grid-column:1/-1}.of{order:1}.dt br{display:none}
+ .of~span{order:2}.row>.r{order:2}.of+.r,.row>span:nth-child(4){order:2}
+ .row>span:nth-child(8){grid-column:span 2;order:3}.row>span:nth-child(9){order:3}
+ .r{text-align:left}.lab{display:block;font-size:11px;color:var(--sub)}
+ .alerts li{grid-template-columns:52px 1fr auto}.alerts li span:nth-child(3){grid-column:2/-1;grid-row:2}
+ nav{margin-left:0}
+}
+</style>
+</head>
+<body><main>
+<header><h1>IPO帳</h1><span class="sub" id="upd"></span>
+<nav><button data-tab="list" aria-pressed="true">一覧</button><button data-tab="bt" aria-pressed="false">検証結果</button></nav></header>
+<section id="list">
+ <div class="panel alerts" id="alerts"></div>
+ <div class="tools">
+  <select id="scope" aria-label="表示する範囲"><option value="all">すべて</option><option value="up">上場予定</option><option value="done">上場済み</option><option value="year">年末年始の候補（11〜12月上場）</option><option value="al">アラート中</option></select>
+  <select id="mkt" aria-label="市場"><option value="">全市場</option><option>グロース</option><option>スタンダード</option><option>プライム</option></select>
+  <button id="ord">上場日 新しい順</button>
+  <input id="q" type="search" placeholder="銘柄名・コード・事業で探す" aria-label="検索">
+ </div>
+ <div class="key"><span><i class="n"></i>公募（会社に入る）</span><span><i class="s"></i>売出（既存株主が売る）</span><span><i class="o"></i>追加売出（OA）</span></div>
+ <div class="list" id="rows" style="margin-top:8px"></div>
+</section>
+<section id="bt" class="bt" hidden></section>
+</main>
+<script>
+const $=s=>document.querySelector(s),E=s=>String(s??"").replace(/[&<>"']/g,c=>"&#"+c.charCodeAt(0)+";");
+const yen=v=>v==null?"—":v>=1e12?(v/1e12).toFixed(2)+"兆円":(v/1e8).toLocaleString("ja",{maximumFractionDigits:v<1e9?1:0})+"億円";
+const N=v=>v==null?"—":v.toLocaleString("ja",{maximumFractionDigits:1}),P=(v,d=0)=>v==null?"—":(v*100).toFixed(d)+"%",S=v=>v==null?"—":(v>0?"+":"")+(v*100).toFixed(1)+"%";
+const man=v=>v?N(v/1e4)+"万株":"なし",href=u=>/^https?:\/\//.test(u||"")?E(u):null;
+const today=new Date(Date.now()+9*36e5).toISOString().slice(0,10),key=r=>r.code+"_"+r.listing_date;
+const KIND={founder:"創業者・経営陣",vc:"VC・ファンド",company:"会社",employee:"従業員",other:"その他"};
+let D={ipos:[]},V=null,box=null,desc=true,btPriv=null;
+const store={get(k){try{return localStorage.getItem(k)}catch{return null}},set(k,v){try{v==null?localStorage.removeItem(k):localStorage.setItem(k,v)}catch{}}};
+async function open_(b,pw){const u=s=>Uint8Array.from(atob(s),c=>c.charCodeAt(0)),t=new TextEncoder;
+ const k0=await crypto.subtle.importKey("raw",t.encode(pw),"PBKDF2",false,["deriveKey"]);
+ const k=await crypto.subtle.deriveKey({name:"PBKDF2",hash:"SHA-256",salt:u(b.salt),iterations:b.iter},k0,{name:"AES-GCM",length:256},false,["decrypt"]);
+ return JSON.parse(new TextDecoder().decode(await crypto.subtle.decrypt({name:"AES-GCM",iv:u(b.iv)},k,u(b.data))))}
+const J=async f=>{const r=await fetch(f+"?"+Date.now());return r.ok?r.json():null};
+const sig=r=>V&&V.signals[key(r)];
+function lockEnd(r,g){if(g.until)return g.until;if(!g.days)return null;const d=new Date(r.listing_date+"T00:00:00Z");d.setUTCDate(d.getUTCDate()+g.days-1);return d.toISOString().slice(0,10)}
+function lockShort(r){const i=r.info;if(!i)return"—";if(!i.lockups?.length)return i.lockup_source==="none"?"記載が見つからず":"未取得";
+ const d=[...new Set(i.lockups.map(g=>g.days).filter(Boolean))].sort((a,b)=>a-b).map(x=>x+"日").join("・"),m=[...new Set(i.lockups.map(g=>g.price_multiple).filter(Boolean))].map(x=>x+"倍で解除").join("・");return[d,m].filter(Boolean).join(" / ")||"あり"}
+function alerts(){const el=$("#alerts");
+ if(!box){el.innerHTML='<h2>売買アラート</h2><span class="mut">まだデータがありません。合言葉（IPO_PASS）を登録して更新すると、ここに出ます。</span>';return}
+ if(!V){el.innerHTML='<h2>売買アラート</h2><form class="unlock"><label for="pw" class="mut">合言葉を入れると表示します（この端末に保存）</label><input id="pw" type="password" autocomplete="current-password"><button>開く</button><span id="er" class="mut" role="status"></span></form>';
+  el.querySelector("form").onsubmit=async e=>{e.preventDefault();const p=$("#pw").value;$("#er").textContent="確認中…";try{V=await open_(box,p);store.set("ipo_pass",p);draw()}catch{$("#er").textContent="合言葉が違います"}};return}
+ const a=[];for(const r of D.ipos)for(const x of sig(r)?.alerts||[])a.push([x,r]);
+ a.sort((p,q)=>q[0].since.localeCompare(p[0].since));const last=V.updated.slice(0,10);
+ el.innerHTML=`<h2>売買アラート</h2>`+(a.length?"<ul>"+a.map(([x,r])=>`<li><span class="tag ${x.type==="解除"?"w":""}">${E(x.type)}</span><a href="#${key(r)}">${E(r.name)} ${E(r.code)}</a><span>${E(x.text)}</span><span class="mut">${x.since===last?"新着":E(x.since.slice(5).replace("-","/"))+"〜"}</span></li>`).join("")+"</ul>":'<span class="mut">いま条件に当てはまる銘柄はありません。</span>')}
+function row(r){const f=r.fig,s=sig(r),t=f.offer_shares||1,i=r.info||{},w=x=>(x/t*100)+"%";
+ const top=s?`<b>${P(-s.price.drop)}</b>`:r.listing_date>today?"上場前":V?"—":"🔒";
+ return `<details id="${key(r)}"><summary class="row"><span class="dt">${E(r.listing_date.slice(2).replaceAll("-","/"))}${r.listing_date>today?'<br><span class="tag">予定</span>':""}</span>
+<span class="nm"><b>${E(r.name)}</b><span class="mut">${E(r.code)}　${E(r.market)}</span></span>
+<span class="wh">${i.one_liner?E(i.one_liner):`<span class="mut">${r.error?E(r.error):"事業内容は未取得"}</span>`}</span>
+<span class="r"><span class="lab">公募価格</span>${r.price?N(r.price)+"円":r.band?`<span class="mut">仮 ${r.band.map(N).join("〜")}円</span>`:"未定"}</span>
+<span class="of"><span class="bar" role="img" aria-label="公募${man(r.new_shares)}、売出${man(r.sell_shares)}、OA${man(r.oa_shares)}"><i class="n" style="width:${w(r.new_shares)}"></i><i class="s" style="width:${w(r.sell_shares)}"></i><i class="o" style="width:${w(r.oa_shares)}"></i></span><span class="mut">売出 ${P((r.sell_shares+r.oa_shares)/t)}</span></span>
+<span class="r"><span class="lab">吸収金額</span>${yen(f.raise_yen)}</span><span class="r"><span class="lab">VC比率</span>${f.vc_pct==null?"—":f.vc_pct.toFixed(1)+"%"}</span>
+<span><span class="lab">ロックアップ</span>${lockShort(r)}</span><span class="r"><span class="lab">高値から</span>${top}</span></summary></details>`}
+function more(r){const f=r.fig,i=r.info||{},s=sig(r),T=a=>"<table>"+a.map(([k,v])=>`<tr><td>${k}</td><td>${v}</td></tr>`).join("")+"</table>";
+ const L=[["会社サイト",r.url],["会社概要PDF",r.docs.outline],["詳しい資料（Ⅰの部）",r.docs.report],["決算短信",r.docs.results]].filter(x=>href(x[1])).map(x=>`<a href="${href(x[1])}" target="_blank" rel="noopener">${x[0]}</a>`).join("　");
+ return `<div class="more"><div><h3>どんな会社か</h3><p>${i.business?E(i.business):'<span class="mut">まだ読み取っていません</span>'}</p><p>${L}</p>
+${s?`<h3>高値からの下落と買い下がりの目安</h3>${T([["いまの株価",N(s.price.close)+"円"],["上場来高値（"+E(s.price.high_date.slice(5).replace("-","/"))+"）",N(s.price.high)+"円"],...s.price.levels.map(l=>[P(l.drop)+"安"+(s.price.close<=l.price?" <span class='tag w'>到達</span>":""),N(l.price)+"円"]),...(s.progress?[["3Q進捗率（低い項目）",P(s.progress.min)],["本決算の目安",E(s.progress.est.slice(5).replace("-","/"))+"ごろ"]]:[])])}`:""}</div>
+<div><h3>売り出される株</h3>${T([["公募",man(r.new_shares)],["売出",man(r.sell_shares)],["追加売出（OA）",man(r.oa_shares)],["吸収金額"+(f.provisional?"（仮）":""),yen(f.raise_yen)],["時価総額"+(f.provisional?"（仮）":""),yen(f.mktcap_yen)],["発行済株式に対する割合",P(f.offer_ratio,1)],["承認日",E(r.approval_date||"—")]])}
+<h3>ロックアップ</h3>${i.lockups?.length?T(i.lockups.map(g=>[E(g.who),[g.days?g.days+"日":"",lockEnd(r,g)?"〜"+E(lockEnd(r,g).slice(2).replaceAll("-","/")):"",g.price_multiple?`${g.price_multiple}倍（${N(f.calc_price*g.price_multiple)}円）で解除`:""].filter(Boolean).join("<br>")])):`<p class="mut">${i.lockup_source==="nokey"?"EDINETのキーを登録すると取得します":"未取得"}</p>`}</div>
+<div><h3>株主構成（上位）</h3>${i.holders?.length?T(i.holders.map(h=>[E(h.name)+` <span class="tag ${h.kind==="vc"?"w":""}">${KIND[h.kind]}</span>`,h.pct.toFixed(2)+"%"])):'<p class="mut">未取得</p>'}</div></div>`}
+function draw(){alerts();const q=$("#q").value.trim().toLowerCase(),sc=$("#scope").value,m=$("#mkt").value,base=+today.slice(0,4)-(+today.slice(5,7)<3?1:0);
+ let a=D.ipos.filter(r=>(!m||r.market===m)&&(!q||[r.name,r.code,r.info?.one_liner,r.info?.business].join(" ").normalize("NFKC").toLowerCase().includes(q.normalize("NFKC")))&&(sc==="all"||sc==="up"&&r.listing_date>today||sc==="done"&&r.listing_date<=today||sc==="year"&&[base+"-11",base+"-12"].includes(r.listing_date.slice(0,7))||sc==="al"&&sig(r)?.alerts.length));
+ a.sort((x,y)=>(desc?-1:1)*x.listing_date.localeCompare(y.listing_date));
+ $("#rows").innerHTML=`<div class="row head"><span>上場日</span><span>銘柄</span><span>何の会社か</span><span class="r">公募価格</span><span>公募と売出</span><span class="r">吸収金額</span><span class="r">VC比率</span><span>ロックアップ</span><span class="r">高値から</span></div>`+(a.map(row).join("")||'<p class="mut" style="padding:16px">当てはまる銘柄がありません。</p>');
+ $("#rows").querySelectorAll("details").forEach(d=>d.addEventListener("toggle",()=>{if(d.open&&!d.querySelector(".more"))d.insertAdjacentHTML("beforeend",more(D.ipos.find(r=>key(r)===d.id)))}))}
+function bt(b){const el=$("#bt");if(!b){el.innerHTML='<div class="panel mut">まだ検証していません。GitHubのActionsで「IPO」を backtest で実行すると、ここに出ます。</div>';return}
+ const tb=(h,rs)=>`<div class="sc"><table><tr>${h.map(x=>`<th>${x}</th>`).join("")}</tr>${rs.map(r=>`<tr>${r.map(x=>`<td>${x}</td>`).join("")}</tr>`).join("")}</table></div>`;
+ el.innerHTML=`<p class="sub">${E(b.from)} 以降に上場した ${b.companies}社で検証（${E(b.run)}実行、データなし ${b.skipped}社）。手数料と税金は含みません。</p>
+<div class="panel"><h2>① 高値からの下落で分割買い</h2>${tb(["買う水準","利確","損切り","回数","勝率","平均損益","TOPIXとの差","最悪","保有中の最大含み損"],b.drawdown.map(r=>[E(r.buy),E(r.tp),E(r.sl),r.n,P(r.win),S(r.avg),S(r.excess),S(r.worst),S(r.worst_hold)]))}<p class="mut">平均損益は実際に買った金額に対する割合。損切りと含み損は、全部の水準で買う予定だった金額に対する割合です。最長${b.hold}営業日で手じまい。</p></div>
+<div class="panel"><h2>② 3Q進捗率で決算前に買い</h2>${tb(["進捗率","損切り","回数","勝率","平均損益","TOPIXとの差","最悪"],b.progress.map(r=>[E(r.group),E(r.sl),r.n,P(r.win),S(r.avg),S(r.excess),S(r.worst)]))}</div>
+<div class="panel"><h2>①の年別（40・50・60%、利確+20%、損切りなし）</h2>${tb(["年","回数","勝率","平均損益","TOPIXとの差"],b.by_year.map(r=>[E(r.year),r.n,P(r.win),S(r.avg),S(r.excess)]))}</div>`}
+document.querySelectorAll("[data-tab]").forEach(b=>b.onclick=()=>{document.querySelectorAll("[data-tab]").forEach(x=>x.setAttribute("aria-pressed",x===b));$("#list").hidden=b.dataset.tab!=="list";$("#bt").hidden=b.dataset.tab!=="bt"});
+["scope","mkt"].forEach(i=>$("#"+i).onchange=draw);$("#q").oninput=draw;$("#ord").onclick=()=>{desc=!desc;$("#ord").textContent="上場日 "+(desc?"新しい順":"古い順");draw()};
+addEventListener("hashchange",()=>{const d=document.getElementById(decodeURIComponent(location.hash.slice(1)));if(d)d.open=true});
+(async()=>{D=await J("data.json").catch(()=>null)||{ipos:[]};box=await J("private.json").catch(()=>null);
+ $("#upd").textContent=D.updated?"更新 "+D.updated.slice(5,16).replace("-","/").replace("T"," "):"まだ更新されていません";
+ const p=store.get("ipo_pass");if(box&&p)try{V=await open_(box,p)}catch{store.set("ipo_pass",null)}
+ draw();bt(await J("backtest.json").catch(()=>null))})();
+</script></body></html>
