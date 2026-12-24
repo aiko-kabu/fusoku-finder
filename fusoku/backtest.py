@@ -98,7 +98,7 @@ def main(argv=None):
         fields = {
             "sector": e.get("sector") or "不明",
             "event_date": e["date"],
-            "ret": f"{e['ret']:+.1%}",
+            "ret": f"{e['ret']:+.1%}" + ("（ストップ高）" if e.get("limit_up") else ""),
             "turnover": f"{e['turnover'] / 1e8:.1f}億円",
             "turnover_ratio": f"{e['va_ratio']:.1f}" if e.get("va_ratio") else "不明",
             "sector_move": e["sector_move"],
