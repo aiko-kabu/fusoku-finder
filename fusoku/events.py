@@ -32,12 +32,18 @@ def add_indicators(df: pd.DataFrame, avg_days: int) -> pd.DataFrame:
     return df
 
 
+def limit_up(df: pd.DataFrame) -> pd.Series:
+    """ストップ高の日（J-Quants の UL が 1）。"""
+    if "UL" not in df.columns:
+        return pd.Series(False, index=df.index)
+    return df["UL"].astype(str).str.strip().isin(["1", "1.0", "True", "true"])
+
+
 def surge_mask(df: pd.DataFrame, th: dict) -> pd.Series:
-    return (
-        (df["ret"] >= th["min_return"])
-        & (df["Va"] >= th["min_turnover_yen"])
-        & (df["va_ratio"] >= th["turnover_ratio"])
-    )
+    """急騰の条件。ストップ高に張り付いた日は売買が成立しにくく売買代金が小さくなるので、
+    売買代金の条件を免除する。"""
+    turnover_ok = (df["Va"] >= th["min_turnover_yen"]) & (df["va_ratio"] >= th["turnover_ratio"])
+    return (df["ret"] >= th["min_return"]) & (turnover_ok | limit_up(df))
 
 
 def shares_outstanding(fins: pd.DataFrame, asof: date) -> float | None:
@@ -188,6 +194,7 @@ def positive_events(jq: JQuants, cfg: dict, positives: list[dict], topix: pd.Ser
             "va_ratio": float(row["va_ratio"]) if pd.notna(row["va_ratio"]) else None,
             "market_cap": mc,
             "passes_filter": bool(surge_mask(win.loc[[row.name]], th).iloc[0]) and (mc or 0) >= th["min_market_cap_yen"],
+            "limit_up": bool(limit_up(win.loc[[row.name]]).iloc[0]),
             "outcome_rel": rel,
             "outcome": label(rel, bt),
             "aliases": p.get("aliases", []),
@@ -258,6 +265,7 @@ def random_events(jq: JQuants, cfg: dict, topix: pd.Series, exclude: set[tuple[s
             "va_ratio": float(row["va_ratio"]),
             "market_cap": mc,
             "passes_filter": True,
+            "limit_up": bool(limit_up(cand.loc[[i]]).iloc[0]),
             "outcome_rel": rel,
             "outcome": label(rel, bt),
             "aliases": [],
