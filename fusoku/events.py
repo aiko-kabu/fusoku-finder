@@ -273,3 +273,38 @@ def random_events(jq: JQuants, cfg: dict, topix: pd.Series, exclude: set[tuple[s
         })
     log(f"ランダム抽出：{len(out)} 件")
     return out
+
+
+# ---------------- 毎日の運用：じわ上げ ----------------
+
+def jiwa_flags(panel: pd.DataFrame, topix: pd.Series, cfg: dict) -> pd.DataFrame:
+    """じわ上げの条件を満たす日に印を付ける。panel は add_indicators 済みの全銘柄日足。"""
+    j = cfg
+    df = panel.copy()
+    for col in ("AdjH",):
+        if col in df.columns:
+            df[col] = pd.to_numeric(df[col], errors="coerce")
+    high_col = "AdjH" if "AdjH" in df.columns else "AdjC"
+    g = df.groupby("Code", sort=False)
+    df["ret_n"] = g["AdjC"].pct_change(j["days"])
+    tx = topix.sort_index()
+    tx_ret = tx.pct_change(j["days"])
+    df["tx_ret_n"] = df["Date"].map(tx_ret)
+    df["rel_n"] = (1 + df["ret_n"]) / (1 + df["tx_ret_n"]) - 1
+    df["high_prev"] = g[high_col].transform(lambda s: s.rolling(j["high_days"], min_periods=60).max().shift(1))
+    df["new_high"] = df["AdjC"] >= df["high_prev"]
+    short = g["Va"].transform(lambda s: s.rolling(j["turnover_short"], min_periods=10).mean())
+    long_ = g["Va"].transform(lambda s: s.rolling(j["turnover_long"], min_periods=30).mean().shift(j["turnover_short"]))
+    df["va_trend"] = short / long_
+    df["jiwa"] = (df["rel_n"] >= j["min_rel_return"]) & df["new_high"] & (df["va_trend"] >= j["turnover_ratio"])
+    prev = g["jiwa"].transform(lambda s: s.shift(1).rolling(j["quiet_days"], min_periods=1).max())
+    df["jiwa_first"] = df["jiwa"] & (prev.fillna(0) < 1)
+    return df
+
+
+def mcap_from_bars(row) -> float | None:
+    """J-Quants V2 の日足には時価総額（百万円）が入っている。"""
+    v = pd.to_numeric(row.get("MktCap"), errors="coerce") if hasattr(row, "get") else None
+    if v is None or pd.isna(v) or v <= 0:
+        return None
+    return float(v) * 1e6

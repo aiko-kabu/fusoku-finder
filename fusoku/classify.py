@@ -60,3 +60,34 @@ def parse_json(text: str) -> dict:
         return json.loads(m.group(0))
     except json.JSONDecodeError:
         return {"type": "解析失敗", "raw": text[:500]}
+
+
+class BatchClassifier(Classifier):
+    """同じ業種の複数社を1回で判定する。決まった指示文はプロンプトキャッシュで使い回す。"""
+
+    def classify_group(self, system_text: str, user_text: str) -> list[dict]:
+        msg = self.client.messages.create(
+            model=self.ai["model"],
+            max_tokens=self.ai["max_tokens"] * 3,
+            system=[{"type": "text", "text": system_text, "cache_control": {"type": "ephemeral"}}],
+            messages=[{"role": "user", "content": user_text}],
+        )
+        u = msg.usage
+        cache_read = getattr(u, "cache_read_input_tokens", 0) or 0
+        cache_write = getattr(u, "cache_creation_input_tokens", 0) or 0
+        # キャッシュ読み出しは入力の1割、書き込みは1.25倍として費用に入れる
+        self.in_tokens += u.input_tokens + int(cache_read * 0.1) + int(cache_write * 1.25)
+        self.out_tokens += u.output_tokens
+        text = "".join(getattr(b, "text", "") for b in msg.content)
+        return parse_json_array(text)
+
+
+def parse_json_array(text: str) -> list[dict]:
+    m = re.search(r"\[.*\]", text, flags=re.S)
+    if not m:
+        return []
+    try:
+        data = json.loads(m.group(0))
+        return [d for d in data if isinstance(d, dict)]
+    except json.JSONDecodeError:
+        return []
