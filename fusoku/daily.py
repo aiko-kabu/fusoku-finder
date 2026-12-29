@@ -59,10 +59,17 @@ def main(argv=None):
     mrow = master.set_index("Code") if not master.empty else pd.DataFrame()
 
     today = panel[panel["Date"] == pd.Timestamp(d)].copy()
+    log(f"当日の銘柄 {len(today)}、+{th['min_return']:.0%}以上 {int((today['ret'] >= th['min_return']).sum())}、"
+        f"急騰条件（時価総額・市場の前） {int(events.surge_mask(today, th).sum())}")
     if "MktNm" in master.columns:
+        mk = master["MktNm"].value_counts().head(6).to_dict()
         today = today[today["Code"].isin(set(master.loc[master["MktNm"].isin(events.MARKETS), "Code"]))]
+        log(f"市場で絞った後 {len(today)}（銘柄一覧の市場：{mk}）")
     today["mcap"] = today.apply(events.mcap_from_bars, axis=1)
+    if today["mcap"].isna().all():  # 日足に時価総額がないときは財務情報から出す
+        today["mcap"] = [events.market_cap(jq, c, d, cl) for c, cl in zip(today["Code"], today["C"])]
     today = today[today["mcap"].fillna(0) >= th["min_market_cap_yen"]]
+    log(f"時価総額で絞った後 {len(today)}")
     surge = today[events.surge_mask(today, th)]
     jiwa = today[today["jiwa_first"] & ~today.index.isin(surge.index)]
     log(f"急騰 {len(surge)} 件、じわ上げ（初回） {len(jiwa)} 件")
