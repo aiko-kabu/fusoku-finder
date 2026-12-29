@@ -25,8 +25,12 @@ JST = timezone(timedelta(hours=9))
 LABELS = "ABCDEFGHIJKLMNOPQRSTUVWXYZ"
 
 
+import time as _time
+_T0 = _time.time()
+
+
 def log(msg: str):
-    print(msg, flush=True)
+    print(f"[{_time.time() - _T0:6.0f}s] {msg}", flush=True)
 
 
 def main(argv=None):
@@ -65,11 +69,17 @@ def main(argv=None):
         mk = master["MktNm"].value_counts().head(6).to_dict()
         today = today[today["Code"].isin(set(master.loc[master["MktNm"].isin(events.MARKETS), "Code"]))]
         log(f"市場で絞った後 {len(today)}（銘柄一覧の市場：{mk}）")
-    today["mcap"] = today.apply(events.mcap_from_bars, axis=1)
-    if today["mcap"].isna().all():  # 日足に時価総額がないときは財務情報から出す
-        today["mcap"] = [events.market_cap(jq, c, d, cl) for c, cl in zip(today["Code"], today["C"])]
-    today = today[today["mcap"].fillna(0) >= th["min_market_cap_yen"]]
-    log(f"時価総額で絞った後 {len(today)}")
+    # 時価総額は条件を満たした候補だけ調べる（当日分は日足の時価総額が空のことがあるので、空なら財務情報から計算）
+    cand = today[events.surge_mask(today, th) | today["jiwa_first"].fillna(False)].copy()
+    cand["mcap"] = cand.apply(events.mcap_from_bars, axis=1)
+    miss = cand["mcap"].isna()
+    if miss.any():
+        log(f"日足に時価総額がない候補 {int(miss.sum())} 件は財務情報から計算")
+        cand.loc[miss, "mcap"] = [events.market_cap(jq, c, d, cl) for c, cl in zip(cand.loc[miss, "Code"], cand.loc[miss, "C"])]
+    small = cand[cand["mcap"].fillna(0) < th["min_market_cap_yen"]]
+    if len(small):
+        log(f"時価総額100億円未満で除外 {len(small)} 件")
+    today = cand[cand["mcap"].fillna(0) >= th["min_market_cap_yen"]]
     surge = today[events.surge_mask(today, th)]
     jiwa = today[today["jiwa_first"] & ~today.index.isin(surge.index)]
     log(f"急騰 {len(surge)} 件、じわ上げ（初回） {len(jiwa)} 件")
