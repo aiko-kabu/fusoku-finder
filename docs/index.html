@@ -1,0 +1,114 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="robots" content="noindex,nofollow">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>二重エンジン テーマ台帳</title>
+<style>
+:root{--bg:#f6f6f4;--card:#fff;--ink:#1f1f1d;--sub:#6b6b66;--line:#e2e1dc;--acc:#2f5fb3;--fus:#5b4bc4;--pol:#0f7a63;--one:#8a6d1a;--bad:#b3261e;--good:#1d7a3e}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:13px/1.5 system-ui,-apple-system,"Hiragino Sans","Yu Gothic UI",sans-serif}
+header{display:flex;gap:12px;align-items:center;padding:8px 14px;background:var(--card);border-bottom:1px solid var(--line);position:sticky;top:0;z-index:2}
+header h1{font-size:15px;margin:0;font-weight:600}header .sp{flex:1}
+.tabs button{border:1px solid var(--line);background:#fff;padding:4px 10px;border-radius:6px;cursor:pointer;font:inherit}
+.tabs button[aria-pressed=true]{background:var(--ink);color:#fff;border-color:var(--ink)}
+input,select{font:inherit;padding:4px 8px;border:1px solid var(--line);border-radius:6px;background:#fff}
+main{display:grid;grid-template-columns:360px minmax(0,1fr);height:calc(100vh - 46px)}
+#list{overflow:auto;border-right:1px solid var(--line);background:var(--card)}
+#detail{overflow:auto;padding:14px 18px}
+.row{padding:7px 12px;border-bottom:1px solid var(--line);cursor:pointer}
+.row:hover{background:#f1f0ec}.row.sel{background:#e9eefb}
+.row .t{font-weight:600}.row .m{color:var(--sub);font-size:12px}
+.badge{display:inline-block;font-size:11px;padding:0 6px;border-radius:4px;border:1px solid currentColor;margin-right:4px;white-space:nowrap}
+.b-不足型{color:var(--fus)}.b-政策・制度型{color:var(--pol)}.b-材料一発{color:var(--one)}.b-需給,.b-理由不明,.b-材料なし{color:var(--sub)}
+.b-新規{color:var(--acc)}.b-進展あり{color:var(--good)}.b-繰り返し{color:var(--sub)}.b-向かい風{color:var(--bad)}
+h2{font-size:17px;margin:0 0 4px}.sub{color:var(--sub);font-size:12px}
+.tl{border-left:2px solid var(--line);margin:12px 0 0 6px;padding-left:14px}
+.ev{position:relative;margin-bottom:12px}.ev:before{content:"";position:absolute;left:-20px;top:6px;width:9px;height:9px;border-radius:50%;background:var(--sub)}
+.ev.hw:before{background:var(--bad)}.ev.nw:before{background:var(--acc)}.ev.pr:before{background:var(--good)}
+.ev .h{font-weight:600}.src{font-size:12px;color:var(--sub)}.src a{color:var(--acc)}
+table{border-collapse:collapse;width:100%;background:var(--card)}th,td{border-bottom:1px solid var(--line);padding:5px 8px;text-align:left;vertical-align:top}
+th{font-weight:600;color:var(--sub);font-size:12px;background:#fafaf8;position:sticky;top:0}
+td.num{text-align:right;white-space:nowrap}.pos{color:var(--good)}
+a{color:var(--acc);text-decoration:none}a:hover{text-decoration:underline}
+details summary{cursor:pointer;color:var(--sub);font-size:12px}
+.empty{color:var(--sub);padding:20px}
+</style>
+</head>
+<body>
+<header>
+  <h1>二重エンジン テーマ台帳</h1>
+  <div class="tabs"><button id="tab-theme" aria-pressed="true">テーマ</button> <button id="tab-day" aria-pressed="false">日別</button></div>
+  <label>表示 <select id="filter"><option value="engine">二重エンジンのみ</option><option value="all">すべて</option></select></label>
+  <input id="q" type="search" placeholder="テーマ名・銘柄名・コードで検索" size="28" aria-label="検索">
+  <span class="sp"></span><span class="sub" id="updated"></span>
+</header>
+<main><nav id="list" aria-label="一覧"></nav><section id="detail"><div class="empty">左の一覧から選んでください。</div></section></main>
+<script>
+const ENGINE=new Set(["不足型","政策・制度型"]);
+let themes=[],days=[],mode="theme",dayCache={},current=null;
+const $=s=>document.querySelector(s);
+const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const badge=t=>t?`<span class="badge b-${esc(t)}">${esc(t)}</span>`:"";
+const kb=c=>`<a href="https://kabutan.jp/stock/?code=${encodeURIComponent(c)}" target="_blank" rel="noopener">${esc(c)}</a>`;
+const pct=x=>x==null?"-":(x>=0?"+":"")+(x*100).toFixed(1)+"%";
+async function j(u){const r=await fetch(u,{cache:"no-store"});if(!r.ok)throw new Error(u);return r.json()}
+async function init(){
+  try{themes=await j("data/themes.json")}catch(e){themes=[]}
+  try{days=await j("data/days.json")}catch(e){days=[]}
+  $("#updated").textContent=days.length?`最終更新 ${days[0].date}`:"まだデータがありません";
+  $("#tab-theme").onclick=()=>setMode("theme");$("#tab-day").onclick=()=>setMode("day");
+  $("#filter").onchange=()=>{renderList();if(current&&current.day)showDay(current.day)};$("#q").oninput=renderList;
+  const h=new URLSearchParams(location.hash.slice(1));
+  if(h.get("day")){setMode("day");showDay(h.get("day"))}else if(h.get("theme")){showTheme(h.get("theme"))}
+  renderList();
+}
+function setMode(m){mode=m;$("#tab-theme").setAttribute("aria-pressed",m==="theme");$("#tab-day").setAttribute("aria-pressed",m==="day");renderList()}
+function match(t){const q=$("#q").value.trim().toLowerCase();if(!q)return true;
+  return (t.name||"").toLowerCase().includes(q)||Object.entries(t.codes||{}).some(([c,n])=>c.toLowerCase().includes(q)||(n||"").toLowerCase().includes(q))}
+function renderList(){
+  const el=$("#list");
+  if(mode==="theme"){
+    const f=$("#filter").value;
+    const ts=themes.filter(t=>(f==="all"||ENGINE.has(t.type))&&match(t)).sort((a,b)=>b.last_seen.localeCompare(a.last_seen));
+    el.innerHTML=ts.length?ts.map(t=>{const hw=t.events.some(e=>e.headwind);
+      return `<div class="row" tabindex="0" role="button" data-id="${esc(t.id)}"><div class="t">${esc(t.name)}</div>
+      <div class="m">${badge(t.type)}${hw?badge("向かい風"):""}初出 ${esc(t.first_seen)}${t.first_seen_estimated?"（推定）":""}・最新 ${esc(t.last_seen)}・${t.events.length}件・${Object.keys(t.codes).length}銘柄</div></div>`}).join(""):`<div class="empty">該当するテーマはありません。</div>`;
+    el.querySelectorAll(".row").forEach(r=>{const go=()=>showTheme(r.dataset.id);r.onclick=go;r.onkeydown=e=>{if(e.key==="Enter"||e.key===" "){e.preventDefault();go()}}});
+  }else{
+    el.innerHTML=days.length?days.map(d=>`<div class="row" tabindex="0" role="button" data-day="${esc(d.date)}"><div class="t">${esc(d.date)}</div><div class="m">急騰・じわ上げ ${d.n}・二重エンジン ${d.engine}</div></div>`).join(""):`<div class="empty">まだデータがありません。</div>`;
+    el.querySelectorAll(".row").forEach(r=>{const go=()=>showDay(r.dataset.day);r.onclick=go;r.onkeydown=e=>{if(e.key==="Enter"||e.key===" "){e.preventDefault();go()}}});
+  }
+}
+function srcs(list){return (list||[]).map(s=>`<div>${esc(s.date)} ${esc(s.kind||"")} ${s.url?`<a href="${esc(s.url)}" target="_blank" rel="noopener">${esc(s.title)}</a>`:esc(s.title)}</div>`).join("")}
+function showTheme(id){
+  const t=themes.find(x=>x.id===id);if(!t)return;location.hash="theme="+id;current={theme:id};
+  const ev=[...t.events].reverse();
+  const key=ev.filter(e=>e.freshness!=="繰り返し"||e.headwind), rep=ev.length-key.length;
+  $("#detail").innerHTML=`<h2>${esc(t.name)}</h2><div class="sub">${badge(t.type)}初出 ${esc(t.first_seen)}${t.first_seen_estimated?"（推定）":""}・最新 ${esc(t.last_seen)}・記録 ${t.events.length}件（うち繰り返し ${rep}件は折りたたみ）</div>
+  <div class="sub" style="margin-top:6px">関連銘柄：${Object.entries(t.codes).map(([c,n])=>`${kb(c)} ${esc(n)}`).join("、")}</div>
+  <div class="tl">${key.map(e=>`<div class="ev ${e.headwind?"hw":e.freshness==="新規"?"nw":e.freshness==="進展あり"?"pr":""}">
+   <div class="h">${esc(e.date)} ${kb(e.code)} ${esc(e.name)} ${badge(e.freshness)}${e.headwind?badge("向かい風"):""}<span class="sub">${esc(e.trigger)}</span></div>
+   <div>${esc(e.summary)}</div><details><summary>材料 ${(e.sources||[]).length}件</summary><div class="src">${srcs(e.sources)}</div></details></div>`).join("")}</div>
+  ${rep?`<details><summary>繰り返し ${rep}件を表示</summary><div class="tl">${ev.filter(e=>!key.includes(e)).map(e=>`<div class="ev"><div class="h">${esc(e.date)} ${kb(e.code)} ${esc(e.name)}</div><div>${esc(e.summary)}</div></div>`).join("")}</div></details>`:""}`;
+  document.querySelectorAll(".row").forEach(r=>r.classList.toggle("sel",r.dataset.id===id));
+}
+async function showDay(day){
+  location.hash="day="+day;current={day};
+  if(!dayCache[day]){try{dayCache[day]=await j(`data/days/${day}.json`)}catch(e){$("#detail").innerHTML=`<div class="empty">${esc(day)} のデータがありません。</div>`;return}}
+  const d=dayCache[day],f=$("#filter").value;
+  const rows=d.rows.filter(r=>f==="all"||ENGINE.has(r.type)).sort((a,b)=>(ENGINE.has(b.type)-ENGINE.has(a.type))||b.ret-a.ret);
+  $("#detail").innerHTML=`<h2>${esc(day)}</h2><div class="sub">${d.rows.length}銘柄${d.note?"・"+esc(d.note):""}</div>
+  <table style="margin-top:10px"><thead><tr><th>銘柄</th><th>きっかけ</th><th>前日比</th><th>売買代金</th><th>判定</th><th>テーマ</th><th>理由と根拠</th></tr></thead><tbody>
+  ${rows.map(r=>`<tr><td>${kb(r.code)} ${esc(r.name)}<div class="sub">${esc(r.sector)}</div></td><td>${esc(r.trigger)}</td><td class="num pos">${pct(r.ret)}</td><td class="num">${r.va_ratio?r.va_ratio.toFixed(1)+"倍":"-"}</td>
+  <td>${badge(r.type||r.status)}${r.freshness?badge(r.freshness):""}${r.headwind?badge("向かい風"):""}</td><td>${r.theme_id?`<a href="#theme=${esc(r.theme_id)}" data-tid="${esc(r.theme_id)}">${esc(r.theme)}</a>`:esc(r.theme)}</td>
+  <td>${esc(r.reason)}<details><summary>根拠・材料</summary><div class="src">${(r.evidence||[]).map(e=>`<div>${esc(e.source)}：${esc(e.quote)}</div>`).join("")}
+  <div>${esc(r.sector_move)}</div>${srcs((r.disclosures||[]).map(x=>({...x,kind:"開示"})).concat((r.news||[]).map(x=>({...x,kind:"ニュース"}))))}</div></details></td></tr>`).join("")||`<tr><td colspan="7" class="empty">該当なし</td></tr>`}
+  </tbody></table>`;
+  $("#detail").querySelectorAll("a[data-tid]").forEach(a=>a.onclick=e=>{e.preventDefault();setMode("theme");showTheme(a.dataset.tid)});
+  document.querySelectorAll(".row").forEach(r=>r.classList.toggle("sel",r.dataset.day===day));
+}
+init();
+</script>
+</body>
+</html>

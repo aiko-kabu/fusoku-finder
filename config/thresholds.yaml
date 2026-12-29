@@ -34,3 +34,27 @@ ai:
   price_input_per_mtok: 3.0
   price_output_per_mtok: 15.0
   usd_jpy: 155
+
+# --- じわ上げの条件（毎日の運用） ---
+jiwa:
+  days: 20                  # 何営業日の上昇を見るか
+  min_rel_return: 0.20      # その間に TOPIX比 +20% 以上
+  high_days: 250            # 52週高値（約250営業日）を更新
+  turnover_short: 20        # 直近20日の平均売買代金が
+  turnover_long: 60         # その前60日の平均の
+  turnover_ratio: 1.5       # 1.5倍以上
+  quiet_days: 10            # 直近10日に一度も条件を満たしていなければ「初めて」とみなす
+
+# --- 毎日の運用 ---
+daily:
+  tdnet_days: 5             # 何日前までの適時開示を見るか
+  max_pdfs: 3               # 1銘柄あたり読むPDFの数
+  pdf_chars: 6000           # PDF1本から渡す最大文字数
+  industry_items: 10        # 業界ニュースは関係の深い順に何件渡すか
+  rejudge_days: 10          # 新しい材料がなければ、この日数は再判定しない
+  max_events: 60            # 1日にAIへ回す銘柄の上限（安全弁）
+  monthly_budget_jpy: 3000  # AI費用の月の上限。超えたらその月は判定を止めてメールで知らせる
+  # 読む開示のタイトルに含まれる言葉（これ以外の開示は一覧だけ渡す）
+  pdf_title_words: [決算短信, 決算説明, 説明資料, 業績予想, 修正, 月次, 受注, 中期経営計画, 価格改定, 値上げ, 増産, 設備投資]
+  # 外す月次（KPI系）。タイトルにこの言葉があるPDFは読まない
+  skip_title_words: [解約率, 会員数, ダウンロード, 契約件数]

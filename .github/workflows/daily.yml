@@ -1,0 +1,66 @@
+name: 毎晩の判定
+
+on:
+  schedule:
+    - cron: "30 11 * * 1-5"   # 平日 20:30（日本時間）に開始 → 22時までにメール
+  workflow_dispatch:
+    inputs:
+      date:
+        description: "日付（YYYY-MM-DD、空欄なら今日）"
+        required: false
+        default: ""
+      dry_run:
+        description: "AIを使わず対象と材料だけ確認（無料、メールなし）"
+        type: boolean
+        default: false
+
+permissions:
+  contents: write
+
+concurrency:
+  group: daily
+  cancel-in-progress: false
+
+jobs:
+  daily:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+          cache: pip
+
+      - name: データのキャッシュ
+        uses: actions/cache@v4
+        with:
+          path: data/cache
+          key: jq-cache-${{ github.run_id }}
+          restore-keys: jq-cache-
+
+      - run: pip install -r requirements.txt
+
+      - name: 実行
+        env:
+          JQUANTS_API_KEY: ${{ secrets.JQUANTS_API_KEY }}
+          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+          MAIL_USER: ${{ secrets.MAIL_USER }}
+          MAIL_APP_PASSWORD: ${{ secrets.MAIL_APP_PASSWORD }}
+          MAIL_TO: ${{ secrets.MAIL_TO }}
+        run: |
+          ARGS=""
+          if [ -n "${{ inputs.date }}" ]; then ARGS="$ARGS --date ${{ inputs.date }}"; fi
+          if [ "${{ inputs.dry_run }}" = "true" ]; then ARGS="$ARGS --dry-run"; fi
+          python -m fusoku.daily $ARGS
+
+      - name: 結果をリポジトリに保存
+        if: always()
+        run: |
+          git config user.name "github-actions"
+          git config user.email "github-actions@users.noreply.github.com"
+          git add data docs
+          git commit -m "毎晩の判定 $(date +%F)" || echo "変更なし"
+          git pull --rebase || true
+          git push

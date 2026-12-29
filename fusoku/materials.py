@@ -65,10 +65,10 @@ def pdf_text(code: str, d: date, max_chars: int) -> str:
     return text[:max_chars]
 
 
-def mask(text: str, names: list[str], codes: list[str]) -> str:
-    """社名・呼び名・銘柄コードを「対象企業」に置き換える。長い名前から順に。"""
+def mask(text: str, names: list[str], codes: list[str], label: str = "対象企業") -> str:
+    """社名・呼び名・銘柄コードを label に置き換える。長い名前から順に。"""
     for n in sorted({x for x in names if x and len(x) >= 2}, key=len, reverse=True):
-        text = re.sub(re.escape(n), "対象企業", text, flags=re.IGNORECASE)
+        text = re.sub(re.escape(n), label, text, flags=re.IGNORECASE)
     for c in codes:
         if c:
             text = re.sub(rf"(?<![0-9A-Za-z]){re.escape(c)}(?![0-9A-Za-z])", "（コード）", text)

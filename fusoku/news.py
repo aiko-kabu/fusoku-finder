@@ -171,3 +171,28 @@ def format_items(items: list[dict], prefix: str) -> str:
         src = f"／{it['source']}" if it.get("source") else ""
         lines.append(f"{prefix}{i}. [{day}{src}] {it['title']}")
     return "\n".join(lines)
+
+
+def industry_news_ranked(kw_cfg: dict, sector: str, peer_names: list[str], d: date, days_before: int,
+                         limit: int) -> list[dict]:
+    """業界ニュースを多めに集め、関係の深い順に limit 件に絞る。
+    見出しに業種名・同時に上がった同業の社名・仕組みの言葉が入っているほど上位。"""
+    items = industry_news(kw_cfg, sector, d, days_before, limit * 4)
+    words = []
+    for g in kw_cfg.get("groups", {}).values():
+        words += [w.strip('"') for w in g.get("words", [])]
+    sec = sector_words(sector)
+    peers = [p for p in peer_names if p and len(p) >= 2]
+
+    def score(it):
+        t = it["title"]
+        s = 0
+        s += 3 * sum(1 for p in peers if p in t)
+        s += 2 * sum(1 for w in sec if w in t)
+        s += 1 * sum(1 for w in words if w.lower() in t.lower())
+        if it.get("lang") == "en" and not any(w in t for w in sec):
+            s -= 1
+        return s
+
+    ranked = sorted(items, key=lambda it: (score(it), it.get("published") or ""), reverse=True)
+    return [it for it in ranked if score(it) > 0][:limit]
